@@ -102,7 +102,8 @@ confirms them.
 | `hi-refresh` | MainActivity asks the window for the highest display mode | H3 |
 | `stream-throttle` | coalesce `message.delta` to one state update / 80 ms | H4 |
 | `hybrid-glass` | his suggestion: one real blur (the composer), every other pane keeps the translucent fill + rim but skips BackdropFilter | H1, lightest glass |
-| `max-fix` | lite-blur + hybrid-glass + hi-refresh + stream-throttle together | every aesthetics-preserving optimization in one APK |
+| `max-fix` | lite-blur + hybrid-glass + hi-refresh + stream-throttle + round-cards (v2) | every aesthetics-preserving optimization in one APK |
+| `round-cards` | FormSection cards and tall sheets clip with RRect instead of superellipse | H5 |
 
 All variants also carry the packaging-only base change (gradle
 `perfSuffix`/`perfLabel` properties, launcher label via manifest
@@ -141,9 +142,20 @@ scroll the same long chat, compare (steps below).
 
 ## Results
 
-_To be filled from on-device measurements. Nothing on this phone has been
-measured yet by this investigation; everything above the variant table is
-research and code reading, not measurement._
+- **[measured on his A16, Dec 6 ~22:24 UTC]** max-fix v1 fixed the chat
+  jank: "حل التهنيج في واجهة الدردشة". The blur-heavy glass was the chat
+  cause (H1 confirmed by A/B on device; H3/H4 shipped in the same build).
+- **[measured on his A16, same message]** the bot details sheet (Skills /
+  Tools / Instructions / Cron tabs) still janks when scrolling. It has no
+  BackdropFilter in v1, so H1 does not explain it. Differential code read:
+  the now-smooth chat surfaces use plain `BorderRadius`/`ClipRRect`, while
+  that sheet is the one scrolling surface built from superellipse clips
+  (`ClipRSuperellipse` per section card, `RoundedSuperellipseBorder` sheet
+  pane) [code: form_section.dart, app_sheet.dart]. Superellipse shapes
+  measured ~2x raster cost upstream (flutter/flutter#167366 [external]);
+  the engine fix targeted blurred superellipses, and plain superellipse
+  clips on a Mali-G57 remain suspect [inferred -> H5]. v2 swaps them to
+  RRect, keeping the rounded grouped-card look.
 
 ## Notes
 

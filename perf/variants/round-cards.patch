@@ -1,0 +1,39 @@
+diff --git a/lib/core/ui/app_sheet.dart b/lib/core/ui/app_sheet.dart
+index a22a89d..235a800 100644
+--- a/lib/core/ui/app_sheet.dart
++++ b/lib/core/ui/app_sheet.dart
+@@ -228,7 +228,9 @@ class _SheetPane extends StatelessWidget {
+ 
+   @override
+   Widget build(BuildContext context) {
+-    final shape = RoundedSuperellipseBorder(borderRadius: radius);
++    // Perf variant round-cards: one full-screen superellipse clip sits
++    // over the scrolling list; an RRect clip is the fast path.
++    final shape = RoundedRectangleBorder(borderRadius: radius);
+     if (full) {
+       // Its page and cards raised, as iOS draws a sheet's grouped surfaces.
+       final theme = Theme.of(context);
+diff --git a/lib/core/ui/form_section.dart b/lib/core/ui/form_section.dart
+index 7a17d4a..d821302 100644
+--- a/lib/core/ui/form_section.dart
++++ b/lib/core/ui/form_section.dart
+@@ -60,7 +60,9 @@ class FormSection extends StatelessWidget {
+               focusedErrorBorder: InputBorder.none,
+             ),
+           ),
+-          child: ClipRSuperellipse(
++          // Perf variant round-cards: RRect clips have an Impeller fast
++          // path; superellipse clips do not (flutter/flutter#167366).
++          child: ClipRRect(
+             borderRadius: BorderRadius.circular(context.radii.xl),
+             child: ColoredBox(
+               color: surfaces.groupedCell,
+@@ -172,7 +174,7 @@ class CardSlice extends StatelessWidget {
+     return DecoratedBox(
+       decoration: ShapeDecoration(
+         color: context.surfaces.groupedCell,
+-        shape: RoundedSuperellipseBorder(
++        shape: RoundedRectangleBorder(
+           borderRadius: BorderRadius.vertical(
+             top: first ? corner : Radius.zero,
+             bottom: last ? corner : Radius.zero,
