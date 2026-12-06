@@ -38,8 +38,20 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
+    // Perf-test builds (branch perf/a16-jank): `-PperfSuffix=.perf
+    // -PperfLabel="Pomelu perf"` installs the test APK beside the real app,
+    // signed by the CI key, never by Play's. Empty for normal builds.
+    val perfSuffix = providers.gradleProperty("perfSuffix").orNull ?: ""
+    val perfLabel = providers.gradleProperty("perfLabel").orNull ?: "Pomelu"
+
     defaultConfig {
         applicationId = "se.royan.pomelu"
+        if (perfSuffix.isNotEmpty()) {
+            applicationIdSuffix = perfSuffix
+        }
+        // The launcher label is a placeholder so perf builds can rename
+        // without touching strings.xml.
+        manifestPlaceholders["appLabel"] = perfLabel
         minSdk = 29
         // Pinned, not flutter.targetSdkVersion: a Flutter upgrade must not move
         // the target (and its behavior changes) without a review. Play needs 35+.
