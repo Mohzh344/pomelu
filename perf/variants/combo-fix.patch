@@ -1,0 +1,112 @@
+diff --git a/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt b/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
+index e224484..b3bdae0 100644
+--- a/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
++++ b/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
+@@ -72,6 +72,21 @@ class MainActivity : FlutterActivity() {
+             }
+         }
+         super.onCreate(savedInstanceState)
++        askHighRefreshRate()
++    }
++
++    /**
++     * Perf variant hi-refresh: ask SurfaceFlinger for the panel's highest
++     * refresh rate (the Galaxy A16's 90 Hz) instead of the 60 Hz default.
++     * One window attribute; the system may still refuse.
++     */
++    @Suppress("DEPRECATION")
++    private fun askHighRefreshRate() {
++        val best = display?.supportedModes?.maxByOrNull { it.refreshRate } ?: return
++        val attrs = window.attributes
++        if (attrs.preferredDisplayModeId == best.modeId) return
++        attrs.preferredDisplayModeId = best.modeId
++        window.attributes = attrs
+     }
+ 
+     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+diff --git a/lib/core/theme/tokens/glass.dart b/lib/core/theme/tokens/glass.dart
+index 7beda01..03eb682 100644
+--- a/lib/core/theme/tokens/glass.dart
++++ b/lib/core/theme/tokens/glass.dart
+@@ -44,11 +44,10 @@ class GlassSpec {
+   /// Width of the rim stroke.
+   final double rimWidth;
+ 
+-  /// Saturate, then blur: what the backdrop goes through.
+-  ImageFilter get filter => ImageFilter.compose(
+-    outer: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+-    inner: ColorFilter.matrix(_saturate(saturation)),
+-  );
++  /// Perf variant lite-blur: one small blur, no saturation pass. The stock
++  /// filter is blur(sigma 24) composed with a saturation matrix: two full
++  /// screen passes per pane per frame while content scrolls under it.
++  ImageFilter get filter => ImageFilter.blur(sigmaX: 8, sigmaY: 8);
+ 
+   factory GlassSpec.light() => const GlassSpec(
+     fill: Color(0xB8FFFFFF),
+@@ -106,17 +105,4 @@ class GlassSpec {
+     rimWidth,
+   );
+ 
+-  /// The standard luminance-preserving saturation matrix.
+-  static List<double> _saturate(double s) {
+-    const r = 0.2126;
+-    const g = 0.7152;
+-    const b = 0.0722;
+-    final i = 1 - s;
+-    return [
+-      r * i + s, g * i, b * i, 0, 0, //
+-      r * i, g * i + s, b * i, 0, 0, //
+-      r * i, g * i, b * i + s, 0, 0, //
+-      0, 0, 0, 1, 0, //
+-    ];
+-  }
+ }
+diff --git a/lib/features/chat/presentation/controller/chat_session.dart b/lib/features/chat/presentation/controller/chat_session.dart
+index 6af3e01..dd25fa2 100644
+--- a/lib/features/chat/presentation/controller/chat_session.dart
++++ b/lib/features/chat/presentation/controller/chat_session.dart
+@@ -3,6 +3,29 @@ part of '../chat_controller.dart';
+ mixin _Session on _$ChatController {
+   _Run? _run;
+ 
++  /// Perf variant stream-throttle: message.delta bursts coalesce into at
++  /// most one transcript rebuild per 80 ms. Stock behavior applies every
++  /// gateway event at once, so a streaming reply re-parses and re-lays out
++  /// the whole Markdown body per token on the UI thread.
++  String _pendingDelta = '';
++  Timer? _deltaFlush;
++
++  void _flushDelta() {
++    _deltaFlush = null;
++    if (_pendingDelta.isEmpty) return;
++    final text = _pendingDelta;
++    _pendingDelta = '';
++    state = ChatReducer.apply(
++      state,
++      GatewayEvent(
++        type: EventNames.messageDelta,
++        sessionId: state.runtimeId,
++        payload: {'text': text},
++      ),
++      DateTime.now().toUtc(),
++    );
++  }
++
+   _Run? get _live => (_run?.live ?? false) ? _run : null;
+ 
+   Future<void> _drain(_Run run);
+@@ -314,7 +337,13 @@ mixin _Session on _$ChatController {
+         unawaited(_reload(run));
+       case EventNames.sessionResumeProgress:
+         if (ev.resumeDone) unawaited(_reload(run));
++      case EventNames.messageDelta:
++        _pendingDelta += ev.text();
++        _deltaFlush ??= Timer(const Duration(milliseconds: 80), _flushDelta);
+       default:
++        // Ordering holds: the buffered text lands before anything else.
++        _deltaFlush?.cancel();
++        _flushDelta();
+         final wasRunning = state.running;
+         state = ChatReducer.apply(state, ev, DateTime.now().toUtc());
+         _noteForReview(ev, wasRunning: wasRunning);

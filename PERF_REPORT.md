@@ -101,6 +101,7 @@ confirms them.
 | `lite-blur` | glass filter → plain blur sigma 8, no saturation pass | H1 |
 | `hi-refresh` | MainActivity asks the window for the highest display mode | H3 |
 | `stream-throttle` | coalesce `message.delta` to one state update / 80 ms | H4 |
+| `combo-fix` | lite-blur + hi-refresh + stream-throttle together | the fix APK he asked for: every evidence-backed fix, glass look kept |
 
 All variants also carry the packaging-only base change (gradle
 `perfSuffix`/`perfLabel` properties, launcher label via manifest
@@ -120,6 +121,16 @@ placeholder). That change touches no rendering or logic.
    scroll, or `flutter run --profile --trace-systrace` on a local build.
    Note: all variants share the applicationId `se.royan.pomelu.perf`, so
    only one is installed at a time.
+
+## Update after his Dec 6 21:31 UTC message
+
+He confirmed the jank is worst scrolling a long, message-filled chat while
+other screens are smooth, and asked for one APK with all fixes, keeping the
+aesthetic effects. That is `combo-fix`: smaller single-pass blur (glass
+look kept), 90 Hz display-mode request, and delta coalescing. The renderer
+swaps (`no-impeller`, `impeller-gles`) stay out of the combo: unproven on
+his device and they risk artifacts. If `combo-fix` still janks, the single
+variants isolate which fix helped and whether the renderer is involved.
 
 ## Results
 
