@@ -1,29 +1,3 @@
-diff --git a/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt b/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
-index e224484..b3bdae0 100644
---- a/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
-+++ b/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
-@@ -72,6 +72,21 @@ class MainActivity : FlutterActivity() {
-             }
-         }
-         super.onCreate(savedInstanceState)
-+        askHighRefreshRate()
-+    }
-+
-+    /**
-+     * Perf variant hi-refresh: ask SurfaceFlinger for the panel's highest
-+     * refresh rate (the Galaxy A16's 90 Hz) instead of the 60 Hz default.
-+     * One window attribute; the system may still refuse.
-+     */
-+    @Suppress("DEPRECATION")
-+    private fun askHighRefreshRate() {
-+        val best = display?.supportedModes?.maxByOrNull { it.refreshRate } ?: return
-+        val attrs = window.attributes
-+        if (attrs.preferredDisplayModeId == best.modeId) return
-+        attrs.preferredDisplayModeId = best.modeId
-+        window.attributes = attrs
-     }
- 
-     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
 diff --git a/lib/core/theme/tokens/glass.dart b/lib/core/theme/tokens/glass.dart
 index 7beda01..03eb682 100644
 --- a/lib/core/theme/tokens/glass.dart
@@ -63,7 +37,7 @@ index 7beda01..03eb682 100644
 -  }
  }
 diff --git a/lib/core/ui/app_glass.dart b/lib/core/ui/app_glass.dart
-index 02abeaf..ad8dc60 100644
+index 02abeaf..1efbd3c 100644
 --- a/lib/core/ui/app_glass.dart
 +++ b/lib/core/ui/app_glass.dart
 @@ -18,6 +18,7 @@ class AppGlass extends StatelessWidget {
@@ -82,7 +56,17 @@ index 02abeaf..ad8dc60 100644
    }) : shape = const StadiumBorder(),
         rim = true;
  
-@@ -52,6 +54,13 @@ class AppGlass extends StatelessWidget {
+@@ -34,7 +36,8 @@ class AppGlass extends StatelessWidget {
+   const AppGlass.bar({required this.child, super.key, this.padding})
+     : shape = const RoundedRectangleBorder(),
+       floating = false,
+-      rim = false;
++      rim = false,
++      allowBlur = false;
+ 
+   /// The pane's outline. Defaults to a continuous-corner rectangle of
+   /// `radii.lg`.
+@@ -52,6 +55,13 @@ class AppGlass extends StatelessWidget {
  
    final Widget child;
  
@@ -96,7 +80,7 @@ index 02abeaf..ad8dc60 100644
    /// Whether [context] sits on a glass pane: a control there (a button in
    /// the composer, on a sheet) draws no glass of its own.
    static bool isOn(BuildContext context) =>
-@@ -83,7 +92,7 @@ class AppGlass extends StatelessWidget {
+@@ -83,7 +93,7 @@ class AppGlass extends StatelessWidget {
          child: pane,
        );
      }
@@ -105,6 +89,45 @@ index 02abeaf..ad8dc60 100644
        pane = ClipPath(
          clipper: ShapeBorderClipper(
            shape: outline,
+diff --git a/lib/features/chat/presentation/widgets/composer.dart b/lib/features/chat/presentation/widgets/composer.dart
+index df87b9c..66b0a70 100644
+--- a/lib/features/chat/presentation/widgets/composer.dart
++++ b/lib/features/chat/presentation/widgets/composer.dart
+@@ -194,6 +194,8 @@ class _ComposerState extends ConsumerState<Composer> with _ComposerInput {
+               ),
+             ),
+           AppGlass(
++            // The chat screen's one real blur (perf variant hybrid-glass).
++            allowBlur: true,
+             // A true pill: each end a half circle around its button.
+             shape: RoundedSuperellipseBorder(
+               borderRadius: BorderRadius.circular(
+diff --git a/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt b/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
+index e224484..b3bdae0 100644
+--- a/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
++++ b/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
+@@ -72,6 +72,21 @@ class MainActivity : FlutterActivity() {
+             }
+         }
+         super.onCreate(savedInstanceState)
++        askHighRefreshRate()
++    }
++
++    /**
++     * Perf variant hi-refresh: ask SurfaceFlinger for the panel's highest
++     * refresh rate (the Galaxy A16's 90 Hz) instead of the 60 Hz default.
++     * One window attribute; the system may still refuse.
++     */
++    @Suppress("DEPRECATION")
++    private fun askHighRefreshRate() {
++        val best = display?.supportedModes?.maxByOrNull { it.refreshRate } ?: return
++        val attrs = window.attributes
++        if (attrs.preferredDisplayModeId == best.modeId) return
++        attrs.preferredDisplayModeId = best.modeId
++        window.attributes = attrs
+     }
+ 
+     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
 diff --git a/lib/features/chat/presentation/controller/chat_session.dart b/lib/features/chat/presentation/controller/chat_session.dart
 index 6af3e01..dd25fa2 100644
 --- a/lib/features/chat/presentation/controller/chat_session.dart
@@ -153,16 +176,3 @@ index 6af3e01..dd25fa2 100644
          final wasRunning = state.running;
          state = ChatReducer.apply(state, ev, DateTime.now().toUtc());
          _noteForReview(ev, wasRunning: wasRunning);
-diff --git a/lib/features/chat/presentation/widgets/composer.dart b/lib/features/chat/presentation/widgets/composer.dart
-index df87b9c..66b0a70 100644
---- a/lib/features/chat/presentation/widgets/composer.dart
-+++ b/lib/features/chat/presentation/widgets/composer.dart
-@@ -194,6 +194,8 @@ class _ComposerState extends ConsumerState<Composer> with _ComposerInput {
-               ),
-             ),
-           AppGlass(
-+            // The chat screen's one real blur (perf variant hybrid-glass).
-+            allowBlur: true,
-             // A true pill: each end a half circle around its button.
-             shape: RoundedSuperellipseBorder(
-               borderRadius: BorderRadius.circular(

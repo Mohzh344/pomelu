@@ -1,5 +1,5 @@
 diff --git a/lib/core/ui/app_glass.dart b/lib/core/ui/app_glass.dart
-index 02abeaf..ad8dc60 100644
+index 02abeaf..1efbd3c 100644
 --- a/lib/core/ui/app_glass.dart
 +++ b/lib/core/ui/app_glass.dart
 @@ -18,6 +18,7 @@ class AppGlass extends StatelessWidget {
@@ -18,7 +18,17 @@ index 02abeaf..ad8dc60 100644
    }) : shape = const StadiumBorder(),
         rim = true;
  
-@@ -52,6 +54,13 @@ class AppGlass extends StatelessWidget {
+@@ -34,7 +36,8 @@ class AppGlass extends StatelessWidget {
+   const AppGlass.bar({required this.child, super.key, this.padding})
+     : shape = const RoundedRectangleBorder(),
+       floating = false,
+-      rim = false;
++      rim = false,
++      allowBlur = false;
+ 
+   /// The pane's outline. Defaults to a continuous-corner rectangle of
+   /// `radii.lg`.
+@@ -52,6 +55,13 @@ class AppGlass extends StatelessWidget {
  
    final Widget child;
  
@@ -32,7 +42,7 @@ index 02abeaf..ad8dc60 100644
    /// Whether [context] sits on a glass pane: a control there (a button in
    /// the composer, on a sheet) draws no glass of its own.
    static bool isOn(BuildContext context) =>
-@@ -83,7 +92,7 @@ class AppGlass extends StatelessWidget {
+@@ -83,7 +93,7 @@ class AppGlass extends StatelessWidget {
          child: pane,
        );
      }
