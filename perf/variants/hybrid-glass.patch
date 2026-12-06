@@ -1,0 +1,56 @@
+diff --git a/lib/core/ui/app_glass.dart b/lib/core/ui/app_glass.dart
+index 02abeaf..ad8dc60 100644
+--- a/lib/core/ui/app_glass.dart
++++ b/lib/core/ui/app_glass.dart
+@@ -18,6 +18,7 @@ class AppGlass extends StatelessWidget {
+     this.shape,
+     this.padding,
+     this.floating = false,
++    this.allowBlur = false,
+   }) : rim = true;
+ 
+   /// A capsule: buttons, the composer, chips.
+@@ -26,6 +27,7 @@ class AppGlass extends StatelessWidget {
+     super.key,
+     this.padding,
+     this.floating = true,
++    this.allowBlur = false,
+   }) : shape = const StadiumBorder(),
+        rim = true;
+ 
+@@ -52,6 +54,13 @@ class AppGlass extends StatelessWidget {
+ 
+   final Widget child;
+ 
++  /// Perf variant hybrid-glass: a pane blurs only when it opts in (the
++  /// composer does; it is the one real blur on the chat screen). Every
++  /// other pane keeps the translucent fill and rim - the glass look - but
++  /// skips the BackdropFilter that re-blurs the scrolling content each
++  /// frame.
++  final bool allowBlur;
++
+   /// Whether [context] sits on a glass pane: a control there (a button in
+   /// the composer, on a sheet) draws no glass of its own.
+   static bool isOn(BuildContext context) =>
+@@ -83,7 +92,7 @@ class AppGlass extends StatelessWidget {
+         child: pane,
+       );
+     }
+-    if (!solid) {
++    if (!solid && allowBlur) {
+       pane = ClipPath(
+         clipper: ShapeBorderClipper(
+           shape: outline,
+diff --git a/lib/features/chat/presentation/widgets/composer.dart b/lib/features/chat/presentation/widgets/composer.dart
+index df87b9c..66b0a70 100644
+--- a/lib/features/chat/presentation/widgets/composer.dart
++++ b/lib/features/chat/presentation/widgets/composer.dart
+@@ -194,6 +194,8 @@ class _ComposerState extends ConsumerState<Composer> with _ComposerInput {
+               ),
+             ),
+           AppGlass(
++            // The chat screen's one real blur (perf variant hybrid-glass).
++            allowBlur: true,
+             // A true pill: each end a half circle around its button.
+             shape: RoundedSuperellipseBorder(
+               borderRadius: BorderRadius.circular(

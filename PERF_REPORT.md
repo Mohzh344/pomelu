@@ -101,7 +101,8 @@ confirms them.
 | `lite-blur` | glass filter → plain blur sigma 8, no saturation pass | H1 |
 | `hi-refresh` | MainActivity asks the window for the highest display mode | H3 |
 | `stream-throttle` | coalesce `message.delta` to one state update / 80 ms | H4 |
-| `combo-fix` | lite-blur + hi-refresh + stream-throttle together | the fix APK he asked for: every evidence-backed fix, glass look kept |
+| `combo-fix` | lite-blur + hi-refresh + stream-throttle together | candidate fix APK: every evidence-backed fix, glass look kept |
+| `hybrid-glass` | his suggestion: one real blur (the composer), every other pane keeps the translucent fill + rim but skips BackdropFilter | H1, lightest glass |
 
 All variants also carry the packaging-only base change (gradle
 `perfSuffix`/`perfLabel` properties, launcher label via manifest
@@ -121,6 +122,13 @@ placeholder). That change touches no rendering or logic.
    scroll, or `flutter run --profile --trace-systrace` on a local build.
    Note: all variants share the applicationId `se.royan.pomelu.perf`, so
    only one is installed at a time.
+
+## No decided fix before comparison
+
+No variant here is the fix yet. This investigation has no access to his
+phone or any Mali-G57 device: nothing was measured on the target hardware,
+so nothing above can be called proven. The APKs are the experiment. Compare
+on his A16 (steps below), then decide.
 
 ## Update after his Dec 6 21:31 UTC message
 
