@@ -1,0 +1,26 @@
+diff --git a/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt b/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
+index e224484..b3bdae0 100644
+--- a/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
++++ b/android/app/src/main/kotlin/se/royan/pomelu/MainActivity.kt
+@@ -72,6 +72,21 @@ class MainActivity : FlutterActivity() {
+             }
+         }
+         super.onCreate(savedInstanceState)
++        askHighRefreshRate()
++    }
++
++    /**
++     * Perf variant hi-refresh: ask SurfaceFlinger for the panel's highest
++     * refresh rate (the Galaxy A16's 90 Hz) instead of the 60 Hz default.
++     * One window attribute; the system may still refuse.
++     */
++    @Suppress("DEPRECATION")
++    private fun askHighRefreshRate() {
++        val best = display?.supportedModes?.maxByOrNull { it.refreshRate } ?: return
++        val attrs = window.attributes
++        if (attrs.preferredDisplayModeId == best.modeId) return
++        attrs.preferredDisplayModeId = best.modeId
++        window.attributes = attrs
+     }
+ 
+     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

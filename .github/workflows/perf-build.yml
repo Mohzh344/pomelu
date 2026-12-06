@@ -1,0 +1,99 @@
+name: Perf build
+
+# One arm64 release APK per perf variant (perf/variants/<name>.patch), each
+# changing exactly one thing against the baseline, for the Galaxy A16 jank
+# investigation (PERF_REPORT.md). Analyze and test gate the matrix, as in
+# ci.yml. APKs are signed by the CI keystore (secrets, never committed) and
+# install beside the real app via -PperfSuffix=.perf.
+
+on:
+  push:
+    branches: [perf/a16-jank]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Generated code is current
+        run: |
+          dart run build_runner build -d
+          flutter gen-l10n
+          git diff --exit-code
+      - run: flutter analyze
+      - run: dart analyze
+      - run: flutter test
+
+  build:
+    name: APK ${{ matrix.variant }}
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant:
+          - baseline
+          - no-impeller
+          - impeller-gles
+          - solid-glass
+          - lite-blur
+          - hi-refresh
+          - stream-throttle
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      - name: Apply the variant patch
+        if: matrix.variant != 'baseline'
+        run: git apply --check "perf/variants/${{ matrix.variant }}.patch" && git apply "perf/variants/${{ matrix.variant }}.patch"
+
+      - name: Restore the CI keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PERF_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PERF_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PERF_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.PERF_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/perf.keystore
+          {
+            echo "storeFile=perf.keystore"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Build the arm64 release APK
+        run: >-
+          flutter build apk --release
+          --target-platform android-arm64
+          -PperfSuffix=.perf
+          -PperfLabel="Pomelu perf"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v7.0.0
+        with:
+          name: pomelu-perf-${{ matrix.variant }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error

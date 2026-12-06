@@ -1,0 +1,38 @@
+diff --git a/lib/core/theme/tokens/glass.dart b/lib/core/theme/tokens/glass.dart
+index 7beda01..03eb682 100644
+--- a/lib/core/theme/tokens/glass.dart
++++ b/lib/core/theme/tokens/glass.dart
+@@ -44,11 +44,10 @@ class GlassSpec {
+   /// Width of the rim stroke.
+   final double rimWidth;
+ 
+-  /// Saturate, then blur: what the backdrop goes through.
+-  ImageFilter get filter => ImageFilter.compose(
+-    outer: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+-    inner: ColorFilter.matrix(_saturate(saturation)),
+-  );
++  /// Perf variant lite-blur: one small blur, no saturation pass. The stock
++  /// filter is blur(sigma 24) composed with a saturation matrix: two full
++  /// screen passes per pane per frame while content scrolls under it.
++  ImageFilter get filter => ImageFilter.blur(sigmaX: 8, sigmaY: 8);
+ 
+   factory GlassSpec.light() => const GlassSpec(
+     fill: Color(0xB8FFFFFF),
+@@ -106,17 +105,4 @@ class GlassSpec {
+     rimWidth,
+   );
+ 
+-  /// The standard luminance-preserving saturation matrix.
+-  static List<double> _saturate(double s) {
+-    const r = 0.2126;
+-    const g = 0.7152;
+-    const b = 0.0722;
+-    final i = 1 - s;
+-    return [
+-      r * i + s, g * i, b * i, 0, 0, //
+-      r * i, g * i + s, b * i, 0, 0, //
+-      r * i, g * i, b * i + s, 0, 0, //
+-      0, 0, 0, 1, 0, //
+-    ];
+-  }
+ }

@@ -1,0 +1,48 @@
+diff --git a/lib/features/chat/presentation/controller/chat_session.dart b/lib/features/chat/presentation/controller/chat_session.dart
+index 6af3e01..dd25fa2 100644
+--- a/lib/features/chat/presentation/controller/chat_session.dart
++++ b/lib/features/chat/presentation/controller/chat_session.dart
+@@ -3,6 +3,29 @@ part of '../chat_controller.dart';
+ mixin _Session on _$ChatController {
+   _Run? _run;
+ 
++  /// Perf variant stream-throttle: message.delta bursts coalesce into at
++  /// most one transcript rebuild per 80 ms. Stock behavior applies every
++  /// gateway event at once, so a streaming reply re-parses and re-lays out
++  /// the whole Markdown body per token on the UI thread.
++  String _pendingDelta = '';
++  Timer? _deltaFlush;
++
++  void _flushDelta() {
++    _deltaFlush = null;
++    if (_pendingDelta.isEmpty) return;
++    final text = _pendingDelta;
++    _pendingDelta = '';
++    state = ChatReducer.apply(
++      state,
++      GatewayEvent(
++        type: EventNames.messageDelta,
++        sessionId: state.runtimeId,
++        payload: {'text': text},
++      ),
++      DateTime.now().toUtc(),
++    );
++  }
++
+   _Run? get _live => (_run?.live ?? false) ? _run : null;
+ 
+   Future<void> _drain(_Run run);
+@@ -314,7 +337,13 @@ mixin _Session on _$ChatController {
+         unawaited(_reload(run));
+       case EventNames.sessionResumeProgress:
+         if (ev.resumeDone) unawaited(_reload(run));
++      case EventNames.messageDelta:
++        _pendingDelta += ev.text();
++        _deltaFlush ??= Timer(const Duration(milliseconds: 80), _flushDelta);
+       default:
++        // Ordering holds: the buffered text lands before anything else.
++        _deltaFlush?.cancel();
++        _flushDelta();
+         final wasRunning = state.running;
+         state = ChatReducer.apply(state, ev, DateTime.now().toUtc());
+         _noteForReview(ev, wasRunning: wasRunning);

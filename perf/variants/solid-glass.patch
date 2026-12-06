@@ -1,0 +1,22 @@
+diff --git a/lib/app/app.dart b/lib/app/app.dart
+index 380b968..fa57d6a 100644
+--- a/lib/app/app.dart
++++ b/lib/app/app.dart
+@@ -4,7 +4,6 @@ import 'package:flutter_localizations/flutter_localizations.dart'
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:material_ui/material_ui.dart';
+ 
+-import '../core/platform/reduce_transparency.dart';
+ import '../core/theme/app_chrome.dart';
+ import '../core/theme/app_theme.dart';
+ import '../features/connection/presentation/connection_providers.dart';
+@@ -39,7 +38,8 @@ class HermesApp extends ConsumerWidget {
+       // The open pages come back after a process death.
+       restorationScopeId: 'app',
+       builder: (context, child) => AppChrome(
+-        solidGlass: ref.watch(reduceTransparencyProvider).value ?? false,
++        // Perf variant solid-glass: every pane solid, no BackdropFilter.
++        solidGlass: true,
+         child: child ?? const SizedBox.shrink(),
+       ),
+       localizationsDelegates: const [

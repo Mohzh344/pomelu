@@ -1,0 +1,17 @@
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index dc49901..887b6ce 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -110,6 +110,12 @@
+             android:name="com.baseflow.geolocator.GeolocatorLocationService"
+             tools:node="merge"
+             tools:remove="android:foregroundServiceType"/>
++        <!-- Perf variant no-impeller: legacy OpenGL renderer instead of
++             Impeller/Vulkan (flutter/flutter#174984: Impeller BackdropFilter
++             is slower than Skia on Android). -->
++        <meta-data
++            android:name="io.flutter.embedding.android.EnableImpeller"
++            android:value="false" />
+         <meta-data
+             android:name="flutterEmbedding"
+             android:value="2" />

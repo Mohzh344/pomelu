@@ -1,0 +1,16 @@
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index dc49901..8070838 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -110,6 +110,11 @@
+             android:name="com.baseflow.geolocator.GeolocatorLocationService"
+             tools:node="merge"
+             tools:remove="android:foregroundServiceType"/>
++        <!-- Perf variant impeller-gles: Impeller on OpenGL ES instead of
++             Vulkan: the A16's Mali-G57 Vulkan driver is a jank suspect. -->
++        <meta-data
++            android:name="io.flutter.embedding.android.ImpellerBackend"
++            android:value="opengles" />
+         <meta-data
+             android:name="flutterEmbedding"
+             android:value="2" />
