@@ -101,8 +101,8 @@ confirms them.
 | `lite-blur` | glass filter → plain blur sigma 8, no saturation pass | H1 |
 | `hi-refresh` | MainActivity asks the window for the highest display mode | H3 |
 | `stream-throttle` | coalesce `message.delta` to one state update / 80 ms | H4 |
-| `combo-fix` | lite-blur + hi-refresh + stream-throttle together | candidate fix APK: every evidence-backed fix, glass look kept |
 | `hybrid-glass` | his suggestion: one real blur (the composer), every other pane keeps the translucent fill + rim but skips BackdropFilter | H1, lightest glass |
+| `max-fix` | lite-blur + hybrid-glass + hi-refresh + stream-throttle together | every aesthetics-preserving optimization in one APK |
 
 All variants also carry the packaging-only base change (gradle
 `perfSuffix`/`perfLabel` properties, launcher label via manifest
@@ -123,22 +123,21 @@ placeholder). That change touches no rendering or logic.
    Note: all variants share the applicationId `se.royan.pomelu.perf`, so
    only one is installed at a time.
 
-## No decided fix before comparison
+## What he gets, and what stays unproven
 
-No variant here is the fix yet. This investigation has no access to his
-phone or any Mali-G57 device: nothing was measured on the target hardware,
-so nothing above can be called proven. The APKs are the experiment. Compare
-on his A16 (steps below), then decide.
+He asked (Dec 6 21:35 UTC) not to compare variants himself: apply every
+possible optimization in one build so scrolling, navigation and general
+smoothness benefit from the 90 Hz panel. That build is `max-fix`: smaller
+single-pass blur everywhere, one real blur only on the composer, 90 Hz
+display-mode request, and streamed-reply coalescing. It keeps the glass
+look; renderer swaps are deliberately left out (unproven on his device and
+they can draw wrong, not just slow).
 
-## Update after his Dec 6 21:31 UTC message
-
-He confirmed the jank is worst scrolling a long, message-filled chat while
-other screens are smooth, and asked for one APK with all fixes, keeping the
-aesthetic effects. That is `combo-fix`: smaller single-pass blur (glass
-look kept), 90 Hz display-mode request, and delta coalescing. The renderer
-swaps (`no-impeller`, `impeller-gles`) stay out of the combo: unproven on
-his device and they risk artifacts. If `combo-fix` still janks, the single
-variants isolate which fix helped and whether the renderer is involved.
+Honesty check: this investigation has no access to his phone or any
+Mali-G57 device, so nothing was measured on the target hardware. `max-fix`
+is the best-supported combination, not a proven fix. If it still janks,
+the single-change APKs in the same release isolate the cause: install one,
+scroll the same long chat, compare (steps below).
 
 ## Results
 
